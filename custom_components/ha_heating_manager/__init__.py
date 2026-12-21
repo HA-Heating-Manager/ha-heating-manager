@@ -8,6 +8,7 @@ async def async_setup_entry(hass, entry):
     from homeassistant.helpers.storage import Store
     from .manager import HeatingManager
     from .runtime import Runtime
+    from .analysis_journal import AnalysisJournal
     from .room_entities import publish
     from .websocket import register_api, sample_preview
     from datetime import timedelta
@@ -19,6 +20,9 @@ async def async_setup_entry(hass, entry):
     if config is None:
         config = {"rooms": [], "rules": []}
     entry.runtime_data = HeatingManager(store, config)
+    entry.runtime_data.journal=AnalysisJournal(Store(hass,1,f'{DOMAIN}.analysis.{entry.entry_id}'))
+    await entry.runtime_data.journal.load()
+    entry.runtime_data.journal.record('integration_setup',entry.runtime_data.configuration())
     runtime = Runtime(hass, entry, entry.runtime_data, sample_preview)
     entry.runtime_data.control = runtime
     await runtime.setup()
@@ -70,6 +74,7 @@ async def async_unload_entry(hass, entry):
     if not await hass.config_entries.async_unload_platforms(entry,["climate","sensor","binary_sensor"]):
         return False
     await entry.runtime_data.control.close()
+    await entry.runtime_data.journal.flush()
     frontend.async_remove_panel(hass, "heating-manager")
     entry.runtime_data = None
     return True
