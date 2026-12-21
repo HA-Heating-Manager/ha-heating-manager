@@ -1,3 +1,7 @@
+## 0.3.3 – Umzug in die GitHub-Organisation HA-Heating-Manager
+
+Repository-Links und Veröffentlichungsworkflow verwenden die neue Adresse. Wegen der bereinigten Commit-Historie sollten Entwickler das Repository neu klonen. Keine Änderung der Heizungsregelung.
+
 ## 0.3.2 – Marketplace-Vorbereitung
 
 HACS und Hassfest prüfen die Integration vor der Veröffentlichung. Die Heizungsregelung bleibt gegenüber 0.3.1 unverändert.

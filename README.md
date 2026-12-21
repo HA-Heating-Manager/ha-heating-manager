@@ -5,7 +5,7 @@ Die **Heizungszentrale** bündelt Thermostate, Fensterkontakte und Temperaturfü
 ## Installation über den Marketplace oder HACS
 
 1. Erstelle vor einem Update ein Home-Assistant-Backup.
-2. Öffne ab Home Assistant 2026.11 **Einstellungen → Marketplace** oder bei älteren Installationen HACS. Nutze das Menü für benutzerdefinierte Repositories. Füge `https://github.com/flopauw/ha-heating-manager` als **Integration** hinzu.
+2. Öffne ab Home Assistant 2026.11 **Einstellungen → Marketplace** oder bei älteren Installationen HACS. Nutze das Menü für benutzerdefinierte Repositories. Füge `https://github.com/HA-Heating-Manager/ha-heating-manager` als **Integration** hinzu.
 3. Lade **HA Heating Manager** herunter und starte Home Assistant neu.
 4. Wähle **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA Heating Manager**. Öffne als Administrator die **Heizungszentrale** in der Seitenleiste.
 
@@ -33,6 +33,6 @@ Der Export überträgt keine Daten automatisch an einen KI-Dienst. Prüfe Dateie
 
 ## Entwicklung und Fehlerberichte
 
-`python3 -m unittest discover -s tests` prüft die Logik. Ein Test mit realen Geräten bleibt erforderlich. Bitte gib bei [Fehlerberichten](https://github.com/flopauw/ha-heating-manager/issues) die Versionen von Home Assistant und Heating Manager, den Betriebsmodus und Schritte zur Reproduktion an. Veröffentliche keine privaten Exporte.
+`python3 -m unittest discover -s tests` prüft die Logik. Ein Test mit realen Geräten bleibt erforderlich. Bitte gib bei [Fehlerberichten](https://github.com/HA-Heating-Manager/ha-heating-manager/issues) die Versionen von Home Assistant und Heating Manager, den Betriebsmodus und Schritte zur Reproduktion an. Veröffentliche keine privaten Exporte.
 
 [MIT-Lizenz](LICENSE)
