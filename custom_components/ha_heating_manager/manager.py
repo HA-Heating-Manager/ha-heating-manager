@@ -11,6 +11,7 @@ class HeatingManager:
         self._config = deepcopy(validate_config(config))
         self._lock = asyncio.Lock()
         self.history = PreviewHistory()
+        self.journal = None
 
     def configuration(self):
         return deepcopy(self._config)
@@ -21,6 +22,8 @@ class HeatingManager:
         async with self._lock:
             await self._store.async_save(candidate)
             self._config = candidate
+            if self.journal:
+                self.journal.record('configuration_saved',candidate)
         return self.configuration()
 
     def evaluate(self, states, now, readings=None):
