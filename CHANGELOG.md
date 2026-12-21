@@ -1,3 +1,7 @@
+## 0.3.4 – Thermostate ohne Schrittweite
+
+Bei fehlender Schrittweite übernimmt die Geräteintegration die Genauigkeit. Ungültige Angaben blockieren nur das betroffene Gerät. Das Panel erklärt Einschränkungen auf Deutsch. Raumthermostate verwenden die neue Temperatur-API.
+
 ## 0.3.3 – Umzug in die GitHub-Organisation HA-Heating-Manager
 
 Repository-Links und Veröffentlichungsworkflow verwenden die neue Adresse. Wegen der bereinigten Commit-Historie sollten Entwickler das Repository neu klonen. Keine Änderung der Heizungsregelung.
