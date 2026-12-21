@@ -1,7 +1,7 @@
 """Local, opt-in diagnostic export. No external transmission."""
 from datetime import timedelta
 from homeassistant.components.recorder import history
-from homeassistant.helpers.recorder import get_instance
+from homeassistant.components.recorder import get_instance
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
@@ -19,7 +19,7 @@ def serialize_state(state, person=False):
         attrs={k:v for k,v in state.attributes.items() if k in ATTRS}
     return {"time":state.last_updated.isoformat(),"state":value,"attributes":attrs}
 
-async def build_export(hass,manager,days,include_presence,extras):
+async def build_export(hass,manager,days,include_presence,extras,pseudonymize=False):
     from .websocket import sample_preview
     from .const import DOMAIN
     now=dt_util.utcnow()
@@ -84,4 +84,7 @@ async def build_export(hass,manager,days,include_presence,extras):
                     room["persons"]=[]
             result["journal"].append(item)
     result["limitations"].append("Journal is limited to 30 days and 20,000 entries; service completion is not physical device confirmation. Recent records may be lost on abrupt shutdown.")
+    if pseudonymize:
+        from .analysis_privacy import pseudonymize_export
+        result=pseudonymize_export(result)
     return result
