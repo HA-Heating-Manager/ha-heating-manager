@@ -9,7 +9,7 @@ async def async_setup_entry(hass,entry,async_add_entities):
     await setup_rooms(hass,entry,async_add_entities,lambda m,e,r:[RoomClimate(m,e,r)])
 
 class RoomClimate(RoomEntity,ClimateEntity):
-    _attr_temperature_unit=UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit=UnitOfTemperature.CELSIUS
     _attr_min_temp=5
     _attr_max_temp=30
     _attr_target_temperature_step=0.5
@@ -19,11 +19,17 @@ class RoomClimate(RoomEntity,ClimateEntity):
     def __init__(self,m,e,r):
         super().__init__(m,e,r,"climate","")
     @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         return self.decision.get("actual_temperature")
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         return self.decision.get("temperature")
+    # Older Home Assistant versions read the original ClimateEntity properties.
+    if not hasattr(ClimateEntity, "native_temperature_unit"):
+        _attr_temperature_unit = _attr_native_temperature_unit
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
+
     @property
     def hvac_mode(self):
         return HVACMode.HEAT if self.decision.get("reason") in ("manual","confirmed_override") else HVACMode.AUTO
@@ -59,7 +65,7 @@ class RoomClimate(RoomEntity,ClimateEntity):
     async def async_set_hvac_mode(self,hvac_mode):
         if hvac_mode==HVACMode.AUTO:
             await self.change("auto")
-        elif hvac_mode==HVACMode.HEAT and self.target_temperature is not None:
-            await self.change("next_phase",self.target_temperature)
+        elif hvac_mode==HVACMode.HEAT and self.native_target_temperature is not None:
+            await self.change("next_phase",self.native_target_temperature)
     async def async_set_preset_mode(self,preset_mode):
         await self.async_set_hvac_mode(HVACMode.AUTO if preset_mode=="Automatik" else HVACMode.HEAT)
