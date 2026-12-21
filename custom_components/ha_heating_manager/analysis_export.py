@@ -1,6 +1,7 @@
 """Local, opt-in diagnostic export. No external transmission."""
 from datetime import timedelta
-from homeassistant.components.recorder import get_instance, history
+from homeassistant.components.recorder import history
+from homeassistant.helpers.recorder import get_instance
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
@@ -21,7 +22,6 @@ def serialize_state(state, person=False):
 async def build_export(hass,manager,days,include_presence,extras):
     from .websocket import sample_preview
     from .const import DOMAIN
-    from .regulation import compensated_target
     now=dt_util.utcnow()
     start=now-timedelta(days=days)
     config=manager.configuration()
@@ -48,7 +48,7 @@ async def build_export(hass,manager,days,include_presence,extras):
         raise ValueError("Too many sources; maximum 200")
     result={"schema":"ha-heating-manager.analysis.v1","generated_at":now.isoformat(),
             "period":{"start":start.isoformat(),"end":now.isoformat()},
-            "timezone":str(hass.config.time_zone),"temperature_unit":str(hass.config.units.temperature_unit),
+            "integration_version":"0.3.0-alpha.9","timezone":str(hass.config.time_zone),"temperature_unit":str(hass.config.units.temperature_unit),
             "configuration_at_export":config,"current_decisions":sample_preview(hass,manager),
             "current_control":{k:v for k,v in manager.control.status().items() if k!="legacy"},
             "parameters":{"compensation_limit_celsius":3,"fallback_tick_seconds":30},
@@ -66,7 +66,7 @@ async def build_export(hass,manager,days,include_presence,extras):
     if ids:
         records=await get_instance(hass).async_add_executor_job(read_history)
         count=sum(len(v) for v in records.values())
-        if count>150000:
+        if count>75000:
             raise ValueError("Export too large; choose a shorter period")
         for entity in ids:
             result["sources"][entity]["history"]=[serialize_state(s,entity.startswith("person.")) for s in records.get(entity,[])]
