@@ -1,3 +1,7 @@
+## 0.3.2 – Marketplace-Vorbereitung
+
+HACS und Hassfest prüfen die Integration vor der Veröffentlichung. Die Heizungsregelung bleibt gegenüber 0.3.1 unverändert.
+
 ## 0.3.1 – Eigenständiger Betrieb
 
 Die Steuerung lässt sich in der Übersicht ohne bestehende Automationen oder Zeitpläne aktivieren. Vorhandene Übernahmen bleiben beim Neustart erhalten. Das Manifest ist für Hassfest sortiert.
