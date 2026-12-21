@@ -31,18 +31,25 @@ def plan_room(room, decision, devices, frost=7):
         if state.get("state") in (None,"unknown","unavailable"):
             warnings.append("device_unavailable:"+entity)
             continue
-        if mode not in modes:
+        if not isinstance(modes, (list, tuple, set)) or mode not in modes:
             warnings.append("unsupported_mode:"+entity)
             continue
         if mode=="off":
             if state["state"]!="off":
                 commands.append({"service":"set_hvac_mode","entity_id":entity,"data":{"hvac_mode":"off"}})
             continue
-        if not state.get("supported_features",0)&1:
+        features = state.get("supported_features")
+        if type(features) is not int or features < 0 or not features & 1:
             warnings.append("unsupported_target:"+entity)
             continue
         low,high,step=(state.get(k) for k in ("min_temp","max_temp","target_temp_step"))
-        if not all(numeric(v) for v in (low,high,step)) or step<=0 or low>high or state.get("unit")!="°C":
+        if not numeric(low) or not numeric(high) or low >= high:
+            warnings.append("invalid_limits:"+entity)
+            continue
+        if step is not None and (not numeric(step) or step <= 0):
+            warnings.append("invalid_step:"+entity)
+            continue
+        if state.get("unit")!="°C":
             warnings.append("unsupported_capabilities:"+entity)
             continue
         device_target=target
@@ -52,8 +59,13 @@ def plan_room(room, decision, devices, frost=7):
         if not low<=device_target<=high:
             warnings.append("target_out_of_range:"+entity)
             continue
-        dlow,dstep=Decimal(str(low)),Decimal(str(step))
-        rounded=float(dlow+((Decimal(str(device_target))-dlow)/dstep).quantize(Decimal("1"),rounding=ROUND_HALF_UP)*dstep)
+        # Home Assistant permits devices to omit target_temp_step.
+        # Let the integration handle precision when no grid is advertised.
+        rounded = device_target
+        if step is not None:
+            dlow, dstep = Decimal(str(low)), Decimal(str(step))
+            steps = (Decimal(str(device_target)) - dlow) / dstep
+            rounded = float(dlow + steps.to_integral_value(rounding=ROUND_HALF_UP) * dstep)
         if not low<=rounded<=high:
             warnings.append("target_out_of_range:"+entity)
             continue
