@@ -38,6 +38,8 @@ async def save_config(hass, connection, msg):
         manager = manager_for(hass)
         result = await manager.replace_configuration(msg["config"])
         manager.control.request_tick()
+        if hasattr(manager,'publish_entities'):
+            manager.publish_entities()
         connection.send_result(msg["id"], result)
     except (ValueError, TypeError, KeyError) as exc:
         connection.send_error(msg["id"], "invalid_config", str(exc))
@@ -59,6 +61,10 @@ async def get_devices(hass, connection, msg):
     result = []
     for state in hass.states.async_all():
         domain = state.domain
+        from homeassistant.helpers import entity_registry as er
+        registered=er.async_get(hass).async_get(state.entity_id)
+        if registered and registered.platform==DOMAIN:
+            continue
         if domain not in ("climate", "binary_sensor", "sensor", "person"):
             continue
         if domain == "sensor" and not is_temperature(state.attributes):
@@ -85,6 +91,8 @@ async def set_hold(hass, connection, msg):
         result = await manager.set_hold(msg["room_id"], dt_util.now(), msg["kind"],
                                                 msg.get("temperature"), msg["minutes"], msg["override"])
         manager.control.request_tick()
+        if hasattr(manager,'publish_entities'):
+            manager.publish_entities()
         connection.send_result(msg["id"], result)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         connection.send_error(msg["id"], "invalid_hold", str(exc))
