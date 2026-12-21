@@ -13,6 +13,8 @@ Alternativ kopierst du den gesamten Ordner `custom_components/ha_heating_manager
 
 ## Den ersten Raum einrichten
 
+Für den eigenständigen Betrieb brauchst du weder eine bestehende Automation noch einen externen Zeitplan.
+
 Lege einen Raum an, ordne seine Heizkörperthermostate zu und ergänze bei Bedarf einen externen Fühler und Fensterkontakte. Hinterlege die Heizzeiten. Prüfe im Testbetrieb die berechneten Sollwerte bei geöffnetem Fenster und beim nächsten Zeitwechsel.
 
 **Im aktiven Betrieb kann die Integration reale Thermostate steuern.** Speichere mindestens einen Raum und wähle in der Übersicht **Steuerung aktivieren**. Lass das Eingabefeld für den eigenständigen Betrieb leer. Stelle sicher, dass keine andere Regel dieselben Geräte steuert.
