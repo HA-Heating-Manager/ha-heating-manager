@@ -26,7 +26,8 @@ async def async_setup_entry(hass, entry):
     url = "/ha_heating_manager_static/alpha-8/panel.js"
     if not hass.data.get(f"{DOMAIN}_static_registered"):
         await hass.http.async_register_static_paths([
-            StaticPathConfig(url, str(Path(__file__).parent / "frontend" / "panel.js"), False)
+            StaticPathConfig(url, str(Path(__file__).parent / "frontend" / "panel.js"), False),
+            StaticPathConfig("/ha_heating_manager_static/cards.js", str(Path(__file__).parent / "frontend" / "cards.js"), False)
         ])
         hass.data[f"{DOMAIN}_static_registered"] = True
     await panel_custom.async_register_panel(
