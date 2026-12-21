@@ -52,7 +52,13 @@ class Runtime:
             raise ValueError("Unconfigured thermostat")
         if cmd["service"] not in ("set_temperature","set_hvac_mode"):
             raise ValueError("Unsupported command")
-        await self.hass.services.async_call("climate",cmd["service"],cmd["data"],target={"entity_id":cmd["entity_id"]},blocking=True)
+        journal=getattr(self.manager,"journal",None)
+        try:
+            await self.hass.services.async_call("climate",cmd["service"],cmd["data"],target={"entity_id":cmd["entity_id"]},blocking=True)
+        except Exception as exc:
+            if journal:journal.record("command_failed",{"command":cmd,"error_type":type(exc).__name__})
+            raise
+        if journal:journal.record("command_service_completed",{"command":cmd})
 
     async def setup(self):
         data=await self.store.async_load() or {}
@@ -132,11 +138,13 @@ class Runtime:
                 if not self.permitted() or not await self.controller.tick():
                     raise RuntimeError("Initial execution failed")
                 await self.store.async_save({"active":True,"legacy":snapshot})
+                if getattr(self.manager,"journal",None):self.manager.journal.record("control_activated",{})
             except Exception:
                 await self.rollback()
                 raise
 
     async def rollback(self):
+        if getattr(self.manager,"journal",None):self.manager.journal.record("control_rollback",{})
         self.active=False
         self.resume_pending=False
         await self.controller.stop()
