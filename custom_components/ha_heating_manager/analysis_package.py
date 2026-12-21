@@ -29,6 +29,9 @@ def report(data):
         decision=data["current_decisions"]["rooms"].get(rid,{})
         sources=[(key,v) for key,v in data["sources"].items() if (v.get("current") or {}).get("attributes",{}).get("heating_manager_room")==rid and key.startswith("climate.")]
         parts.append("<section><h2>"+esc(room["name"])+"</h2><p>Aktuell: "+esc(decision.get("actual_temperature","–"))+" °C · Soll: "+esc(decision.get("temperature","–"))+" °C · "+esc(decision.get("reason","–"))+"</p>")
+        metrics=data.get("summary",{}).get(rid,{})
+        if metrics:
+            parts.append("<p>Mittlere absolute Sollwertabweichung: "+esc(metrics["mean_absolute_error_c"])+" °C · Innerhalb ±0,5 °C: "+esc(metrics["within_half_degree_percent"])+" % · Auswertbare Stunden: "+esc(metrics["valid_hours"])+"</p>")
         for key,source in sources:
             rows=source["history"]
             points=[]
@@ -62,7 +65,36 @@ def report(data):
     parts.append("<section><h2>Datenqualität und Grenzen</h2><ul>"+"".join("<li>"+esc(v)+"</li>" for v in data["limitations"])+"</ul><details><summary>Fehlende Quellen</summary><pre>"+esc(json.dumps(data.get("coverage",{}),ensure_ascii=False,indent=2))+"</pre></details></section>")
     return "".join(parts)
 
+def summarize(data):
+    summary={}
+    for room in data["configuration_at_export"]["rooms"]:
+        rid=room["id"]
+        for entity,source in data["sources"].items():
+            if not entity.startswith("climate.") or (source.get("current") or {}).get("attributes",{}).get("heating_manager_room")!=rid:
+                continue
+            start=datetime.fromisoformat(data["period"]["start"]).timestamp()
+            end=datetime.fromisoformat(data["period"]["end"]).timestamp()
+            rows=source["history"]
+            total=error=within=heating=0.0
+            for i,row in enumerate(rows):
+                a=row["attributes"]
+                t=max(start,datetime.fromisoformat(row["time"]).timestamp())
+                nxt=min(end,datetime.fromisoformat(rows[i+1]["time"]).timestamp()) if i+1<len(rows) else end
+                duration=max(0,nxt-t)
+                actual,target=a.get("current_temperature"),a.get("temperature")
+                if row["state"] in ("unknown","unavailable") or not isinstance(actual,(int,float)) or not isinstance(target,(int,float)):
+                    continue
+                total+=duration
+                error+=abs(actual-target)*duration
+                within+=duration if abs(actual-target)<=0.5 else 0
+                heating+=duration if a.get("hvac_action")=="heating" else 0
+            summary[rid]={"valid_hours":round(total/3600,2),"mean_absolute_error_c":round(error/total,2) if total else None,"within_half_degree_percent":round(100*within/total,1) if total else None,"heating_hours_during_valid_intervals":round(heating/3600,2)}
+    return summary
+
 def make_package(data,profile="full"):
+    data=dict(data)
+    data["summary"]=summarize(data)
+    data["limitations"]=list(data["limitations"])+["Statistics are duration-weighted using recorded states held until the next update; downtime can overestimate coverage. Window pauses are included."]
     out=io.BytesIO()
     with zipfile.ZipFile(out,"w",compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr("BITTE ZUERST LESEN.txt","Heizungsanalyse\n\nFür Menschen: Analysebericht.html im Browser öffnen.\nFür KI: Dateien im Ordner gemeinsam an die KI übergeben, beginnend mit Analyseanleitung.md.\nJe nach gewähltem Profil ist nur einer der Ordner enthalten.\nPrivate Daten vor Weitergabe prüfen. Keine automatische Übertragung.\n")
