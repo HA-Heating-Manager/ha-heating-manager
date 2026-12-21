@@ -15,7 +15,9 @@ Alternativ kopierst du den gesamten Ordner `custom_components/ha_heating_manager
 
 Lege einen Raum an, ordne seine Heizkörperthermostate zu und ergänze bei Bedarf einen externen Fühler und Fensterkontakte. Hinterlege die Heizzeiten. Prüfe im Testbetrieb die berechneten Sollwerte bei geöffnetem Fenster und beim nächsten Zeitwechsel.
 
-**Im aktiven Betrieb kann die Integration reale Thermostate steuern.** Die Aktivierung erfordert mindestens eine bisherige Heizungsautomation (`automation.*`) oder einen Zeitplanschalter (`switch.schedule_*`). Ausgewählte Regeln werden ausgeschaltet und laufende Automationsaktionen gestoppt. Wähle ausschließlich zugehörige Heizregeln. Ohne solche Regeln bleibt der Testbetrieb verfügbar. Prüfe nach einem Update den Betriebsmodus und die tatsächlichen Gerätezustände.
+**Im aktiven Betrieb kann die Integration reale Thermostate steuern.** Speichere mindestens einen Raum und wähle in der Übersicht **Steuerung aktivieren**. Lass das Eingabefeld für den eigenständigen Betrieb leer. Stelle sicher, dass keine andere Regel dieselben Geräte steuert.
+
+Optional kannst du bisherige Heizregeln als kommagetrennte IDs angeben (z. B. `automation.heizung_bad, switch.schedule_buero`). Nur diese Regeln werden ausgeschaltet und laufende Automationsaktionen gestoppt. **Steuerung beenden** stellt deren vorherigen Ein/Aus-Zustand wieder her. Ohne Altregeln bleiben die zuletzt gesetzten Thermostatwerte bestehen. Prüfe nach einem Update den Betriebsmodus und die tatsächlichen Gerätezustände.
 
 ## Einen Zeitraum auswerten
 

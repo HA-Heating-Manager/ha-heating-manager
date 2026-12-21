@@ -1,3 +1,7 @@
+## 0.3.1 – Eigenständiger Betrieb
+
+Die Steuerung lässt sich in der Übersicht ohne bestehende Automationen oder Zeitpläne aktivieren. Vorhandene Übernahmen bleiben beim Neustart erhalten. Das Manifest ist für Hassfest sortiert.
+
 ## 0.3.0 – Erste Veröffentlichung
 
 - Heizungszentrale mit Raumverwaltung, Zeitplänen, Fensterregeln und Testbetrieb.

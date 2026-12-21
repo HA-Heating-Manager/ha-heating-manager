@@ -1,4 +1,4 @@
-"""Home Assistant execution lifecycle. Activation requires an explicit legacy list."""
+"""Home Assistant execution lifecycle. Optional takeover of existing heating rules."""
 from datetime import timedelta
 import asyncio
 from homeassistant.helpers.event import async_track_time_interval
@@ -41,7 +41,7 @@ class Runtime:
             await self.controller.stop()
 
     def permitted(self):
-        return self.ready and not self.resume_pending and self.active and bool(self.legacy) and all(
+        return self.ready and not self.resume_pending and self.active and all(
             (state:=self.hass.states.get(e)) is not None and state.state=="off"
             for e in self.legacy)
 
@@ -63,9 +63,9 @@ class Runtime:
     async def setup(self):
         data=await self.store.async_load() or {}
         self.legacy=data.get("legacy",{})
-        self.active=data.get("active",False) is True
+        self.active=data.get("active",False) is True and "legacy" in data
         self.controller.enabled=False
-        self.resume_pending=bool(self.legacy)
+        self.resume_pending=self.active or bool(self.legacy)
         self.startup_deadline=None
 
     async def startup(self):
@@ -118,8 +118,8 @@ class Runtime:
                 raise ValueError('Home Assistant startup not complete')
             if self.active or self.legacy:
                 raise ValueError("Existing activation or recovery pending")
-            if not entities or any(not e.startswith(("automation.","switch.schedule_")) for e in entities):
-                raise ValueError("Explicit legacy heating entities required")
+            if any(not e.startswith(("automation.","switch.schedule_")) for e in entities):
+                raise ValueError("Invalid heating automation or schedule")
             if not self.manager.configuration()["rooms"]:
                 raise ValueError("No rooms")
             snapshot={}

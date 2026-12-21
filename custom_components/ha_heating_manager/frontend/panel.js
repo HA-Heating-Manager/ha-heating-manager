@@ -4,6 +4,33 @@ class HeatingManagerPanel extends HTMLElement {
   set hass(value) { this._hass=value; if(this.isConnected && !this.started) {this.started=true;this.load();} }
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.load();}else this.render();if(!this.refreshTimer)this.refreshTimer=setInterval(()=>this.refreshLive(),2000);}
   disconnectedCallback(){clearInterval(this.refreshTimer);this.refreshTimer=null;}
+  async toggleControl(){
+    if(this.busy||this.dirty)return;
+    const active=!this.live;
+    this.busy=true;
+    this.error="";
+    this.render();
+    try{
+      const status=await this.call("control/status");
+      if(status.active!==this.live)throw new Error("Betriebsart geändert. Bitte neu laden.");
+      const legacy=[];
+      if(active){
+        const ids=prompt("Optional: bisherige Heizungsautomationen oder switch.schedule_… mit Komma trennen. Für eigenständigen Betrieb leer lassen.", "");
+        if(ids===null)return;
+        legacy.push(...ids.split(",").map(id=>id.trim()).filter(Boolean));
+      }
+      const message=active
+        ? "Jetzt die Thermostate aller gespeicherten Räume steuern? " +
+          (legacy.length?"Diese Regeln werden gestoppt: "+legacy.join(", "):"Andere Regeln bleiben aktiv. Prüfe, dass sie nicht dieselben Thermostate steuern.")
+        : "Steuerung beenden und übernommene Regeln wiederherstellen? Die letzten Thermostatwerte bleiben bis zur nächsten Änderung bestehen.";
+      if(!confirm(message))return;
+      const result=await this.call("control/set",{active,legacy});
+      this.live=result.active;
+      await this.load();
+      if(result.error)this.error=result.error;
+    }catch(e){this.error=e.message||String(e);}
+    finally{this.busy=false;this.render();}
+  }
   async refreshLive(){if(!this.isConnected||!this.config||this.tab!=="overview"||this.busy||this.dirty||this.editor||this.refreshing)return;this.refreshing=true;try{const preview=await this.call("preview");if(!this.isConnected||this.tab!=="overview"||this.busy||this.dirty||this.editor)return;const changed=JSON.stringify(this.results)!==JSON.stringify(preview.rooms)||JSON.stringify(this.alerts)!==JSON.stringify(preview.alerts||[])||this.live!==(preview.preview_only===false);this.results=preview.rooms;this.alerts=preview.alerts||[];this.live=preview.preview_only===false;this.lastRefresh=new Date();if(changed||this.liveError){this.liveError=false;this.render();}const stamp=this.shadowRoot.querySelector(".live-stamp");if(stamp)stamp.textContent="Live · "+this.lastRefresh.toLocaleTimeString("de-DE");}catch(e){this.liveError=true;const stamp=this.shadowRoot.querySelector(".live-stamp");if(stamp)stamp.textContent="Verbindung unterbrochen · Messwerte möglicherweise veraltet";}finally{this.refreshing=false;}}
   async refreshDevices(){const seq=++this.deviceRefresh;try{const devices=await this.call("devices");if(seq!==this.deviceRefresh)return;this.devices=devices;if(this.tab==="rooms")this.render();}catch(e){this.error="Geräteliste konnte nicht aktualisiert werden: "+(e.message||String(e));this.render();}}
   call(type, args={}) {return this._hass.callWS({type:"ha_heating_manager/"+type,...args});}
@@ -57,12 +84,15 @@ class HeatingManagerPanel extends HTMLElement {
     :host{display:block;color:var(--primary-text-color);font-family:inherit;background:var(--primary-background-color);min-height:100%}main{max-width:760px;margin:auto;padding:16px 16px 80px}h1{font-size:26px;margin:12px 0}h2{font-size:19px;margin:0 0 14px}nav,.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}button,input,select{font:inherit;color:inherit}button{background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:12px;padding:12px 16px;min-height:44px;cursor:pointer}button.active{background:var(--primary-color);color:var(--text-primary-color,#fff)}button:disabled{opacity:.5}section{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:16px;padding:16px;margin:12px 0}label{display:flex;flex-direction:column;gap:6px;margin:10px 0}input,select{box-sizing:border-box;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;padding:10px;min-height:44px;width:100%}fieldset{border:1px solid var(--divider-color);border-radius:10px;margin:12px 0;padding:10px}label.check{flex-direction:row;align-items:center;min-height:40px;margin:2px 0}input[type=checkbox]{width:22px;min-height:22px;flex-shrink:0}small{color:var(--secondary-text-color)}.notice{padding:12px;border-left:4px solid var(--warning-color,#e4a11b);background:var(--secondary-background-color)}.temp{font-size:32px;font-weight:600}.slot{border-top:1px solid var(--divider-color);margin:12px 0;padding-top:8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
     *{box-sizing:border-box}main{overflow-wrap:anywhere}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}nav button{padding:10px 4px;font-size:14px}.readings{display:grid;grid-template-columns:1fr 1fr;gap:12px}.temp{font-size:clamp(23px,6vw,32px);white-space:nowrap}.room-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.room-actions button{padding:10px 5px}.editor{border-top:1px solid var(--divider-color);padding-top:12px;margin-top:12px}.stepper{display:flex;align-items:center;justify-content:space-between;gap:8px}.stepper button{font-size:28px;min-width:54px}.stepper strong{font-size:30px;font-variant-numeric:tabular-nums}.success{padding:12px;border-left:4px solid var(--success-color,#399568);background:var(--secondary-background-color)}.status{font-weight:600;margin:8px 0}details{margin-top:12px;color:var(--secondary-text-color)}[hidden]{display:none!important}@media(max-width:420px){main{padding:10px 10px 80px}section{padding:12px}nav button{font-size:12px}input,select{font-size:16px}}
     .timeline-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px;align-items:center;margin:5px 0}.timeline-row>button{padding:4px;min-height:44px}.timeline-track{height:44px;position:relative;background:var(--secondary-background-color);border-radius:8px;overflow:hidden}.timeline-block{position:absolute;top:0;height:100%;min-height:0;border:1px solid var(--card-background-color);border-radius:4px;padding:0;color:white;font-size:12px;overflow:hidden;white-space:nowrap}.timeline-axis{display:flex;justify-content:space-between;margin-left:48px;font-size:11px;color:var(--secondary-text-color)}.timeline-legend{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin-top:12px}.timeline-legend span{padding-left:4px}.phase{display:block;width:100%;text-align:left;margin:6px 0}.day-chips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.day-chips button{padding:4px;font-size:12px}.positive{background:#24794b;color:white;border-color:#24794b}.danger{color:var(--error-color,#c94b4b)}.danger-text{color:var(--error-color,#c94b4b)}.ok-text{color:var(--success-color,#399568)}input[type=range]{accent-color:var(--primary-color);padding:0}
-  `;root.append(style);const main=this.el("main");root.append(main);main.append(this.el("h1","Heizungszentrale"),this.el("small","Version 0.3.0"),this.el("p",this.live?"Aktive Heizungssteuerung":"Testbetrieb – keine Heizkörper werden gesteuert.","notice"));
+  `;root.append(style);const main=this.el("main");root.append(main);main.append(this.el("h1","Heizungszentrale"),this.el("small","Version 0.3.1"),this.el("p",this.live?"Aktive Heizungssteuerung":"Testbetrieb – keine Heizkörper werden gesteuert.","notice"));
   if(this.error)main.append(this.el("p",this.error,"notice"));if(this.notice){const n=this.el("p",this.notice,"success");n.setAttribute("role","status");main.append(n);}
   if(!this.config){main.append(this.button(this.busy?"Lädt …":"Erneut laden",()=>this.load()));return;}
   const nav=this.el("nav");for(const [id,name] of [["overview","Übersicht"],["rooms","Räume"],["schedule","Heizzeiten"],["rules","Fensterregeln"],["vacation","Urlaub"],["history","Verlauf"],["analysis","Analyse & Export"]]){const b=this.button(name,()=>{this.tab=id;this.render();if(id==="rooms")this.refreshDevices();});if(this.tab===id)b.className="active";nav.append(b);}main.append(nav);
   const actions=this.el("div",undefined,"actions");const save=this.button(this.busy?"Speichert …":"Änderungen speichern",()=>this.save());save.disabled=this.busy||!this.dirty;actions.append(save,this.button("Neu laden",()=>{if(!this.dirty||confirm("Ungespeicherte Änderungen verwerfen?"))this.load();}));if(this.tab!=="overview"||this.dirty)main.append(actions);else main.append(this.button("Aktualisieren",()=>this.load()),this.el("small",this.liveError?"Verbindung unterbrochen · Messwerte möglicherweise veraltet":this.lastRefresh?"Live · "+this.lastRefresh.toLocaleTimeString("de-DE"):"Live-Aktualisierung aktiv","live-stamp"));if(this.dirty)main.append(this.el("small","Ungespeicherte Änderungen – Vorschau zeigt zuletzt gespeicherte Einstellungen."));
   if(this.tab==="overview"){
+    const toggle=this.button(this.live?"Steuerung beenden":"Steuerung aktivieren",()=>this.toggleControl());
+    toggle.disabled=this.busy||this.dirty||(!this.live&&!this.config.rooms.length);
+    main.append(toggle);
     for(const a of this.alerts||[])main.append(this.el("p","Fenster seit mindestens 30 Minuten geöffnet: "+(this.devices.find(d=>d.entity_id===a.entity_id)?.name||a.entity_id),"notice"));
     if(!this.config.rooms.length)main.append(this.el("p","Noch keine Räume eingerichtet. Öffne den Bereich Räume."));
     for(const r of this.config.rooms){
@@ -108,4 +138,4 @@ class HeatingManagerPanel extends HTMLElement {
   if(this.tab==="rules"){main.append(this.el("p","Sobald eines der ausgewählten Fenster offen ist, pausieren die ausgewählten Räume. Erst wenn alle relevanten Fenster geschlossen sind, wird der aktuelle Zeitplan wieder freigegeben."));main.append(this.button("+ Fensterregel",()=>this.edit(()=>this.config.rules.push({id:this.id(),sources:[],targets:[]}))));const sources=[...new Set(this.config.rooms.flatMap(r=>r.contacts))].map(id=>({id,name:this.devices.find(d=>d.entity_id===id)?.name||id}));for(const r of this.config.rules){const c=this.card("Fensterregel");c.append(this.checks("Überwachte Fenster (nicht ausgewählte werden ignoriert)",sources,r.sources,v=>r.sources=v),this.checks("Betroffene Räume",this.config.rooms.map(x=>({id:x.id,name:x.name})),r.targets,v=>r.targets=v),this.button("Regel entfernen",()=>this.edit(()=>this.config.rules=this.config.rules.filter(x=>x!==r))));main.append(c);}}
   }
 }
-if(!customElements.get("heating-manager-panel-v030"))customElements.define("heating-manager-panel-v030",HeatingManagerPanel);
+if(!customElements.get("heating-manager-panel-v031"))customElements.define("heating-manager-panel-v031",HeatingManagerPanel);

@@ -50,3 +50,37 @@ class StartupTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.legacy,{"automation.old":"on"})
         self.assertFalse(r.active)
         self.assertIsNotNone(r.recovery_error)
+
+    async def test_standalone_activation_restart_and_disable(self):
+        r, _, store = self.make()
+        store.async_load.return_value = {}
+        r.manager = SimpleNamespace(configuration=lambda: {"rooms": [{"thermostats": ["climate.test"]}]})
+        command = {"entity_id": "climate.test", "service": "set_temperature", "data": {"temperature": 19}}
+        r.controller.sample = lambda: {"rooms": {"a": {"proposed_actuation": {"commands": [command]}}}}
+        await r.setup()
+        await r.startup()
+        await r.activate([])
+        r.hass.services.async_call.assert_awaited_once_with(
+            "climate", "set_temperature", command["data"], target={"entity_id": "climate.test"}, blocking=True)
+        store.async_load.return_value = store.async_save.await_args.args[0]
+        await r.setup()
+        self.assertFalse(r.permitted())
+        await r.startup()
+        self.assertTrue(r.controller.enabled)
+        self.assertTrue(r.permitted())
+        await r.disable()
+        self.assertFalse(r.permitted())
+        r.hass.services.async_call.assert_awaited_once()
+        await r.close()
+
+    async def test_invalid_activation(self):
+        r, _, store = self.make()
+        store.async_load.return_value = {}
+        await r.setup()
+        await r.startup()
+        r.manager = SimpleNamespace(configuration=lambda: {"rooms": []})
+        with self.assertRaisesRegex(ValueError, "No rooms"):
+            await r.activate([])
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            await r.activate(["switch.lamp"])
+        r.hass.services.async_call.assert_not_awaited()

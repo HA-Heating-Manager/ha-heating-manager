@@ -27,7 +27,7 @@ async def async_setup_entry(hass, entry):
     entry.runtime_data.control = runtime
     await runtime.setup()
     register_api(hass)
-    url = "/ha_heating_manager_static/v030/panel.js"
+    url = "/ha_heating_manager_static/v031/panel.js"
     if not hass.data.get(f"{DOMAIN}_static_registered"):
         await hass.http.async_register_static_paths([
             StaticPathConfig(url, str(Path(__file__).parent / "frontend" / "panel.js"), False),
@@ -36,7 +36,7 @@ async def async_setup_entry(hass, entry):
         hass.data[f"{DOMAIN}_static_registered"] = True
     await panel_custom.async_register_panel(
         hass, frontend_url_path="heating-manager",
-        webcomponent_name="heating-manager-panel-v030", module_url=url,
+        webcomponent_name="heating-manager-panel-v031", module_url=url,
         sidebar_title="Heizungszentrale", sidebar_icon="mdi:radiator",
         require_admin=True, embed_iframe=False,
     )
