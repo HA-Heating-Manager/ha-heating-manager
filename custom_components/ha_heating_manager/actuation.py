@@ -39,7 +39,7 @@ def plan_room(room, decision, devices, frost=7):
                 commands.append({"service":"set_hvac_mode","entity_id":entity,"data":{"hvac_mode":"off"}})
             continue
         features = state.get("supported_features")
-        if type(features) is not int or features < 0 or not features & 1:
+        if not isinstance(features, int) or isinstance(features, bool) or features < 0 or not features & 1:
             warnings.append("unsupported_target:"+entity)
             continue
         low,high,step=(state.get(k) for k in ("min_temp","max_temp","target_temp_step"))
