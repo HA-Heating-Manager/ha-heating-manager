@@ -28,7 +28,7 @@ def pseudonymize_export(data):
     for j in data.get("journal",[]):
         entity(j.get("data",{}).get("command",{}).get("entity_id"))
     replacements={**mapping,**room_ids}
-    pattern=re.compile("|".join(re.escape(k) for k in sorted(replacements,key=len,reverse=True))) if replacements else None
+    pattern=re.compile(r"(?<![A-Za-z0-9_])(?:"+ "|".join(re.escape(k) for k in sorted(replacements,key=len,reverse=True))+r")(?![A-Za-z0-9_])") if replacements else None
     def transform(v):
         if isinstance(v,dict):return {transform(k):transform(x) for k,x in v.items()}
         if isinstance(v,list):return [transform(x) for x in v]
