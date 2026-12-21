@@ -38,3 +38,33 @@ class ActuationTests(unittest.TestCase):
     def test_unsupported_feature(self):
         self.devices["climate.a"]["supported_features"]=0
         self.assertIn("unsupported_target:climate.a",self.plan()["warnings"])
+
+    def test_missing_step_with_single_target(self):
+        from enum import IntFlag
+        features = IntFlag("Features", {"TARGET": 1})
+        for entity in self.devices:
+            device = self.devices[entity]
+            device.pop("target_temp_step")
+            device.update(supported_features=features(385), current_temperature=22.2, temperature=22, max_temp=30)
+        self.decision.update(actual_temperature=22.2, temperature=22)
+        self.assertEqual(self.plan(), {"commands": [], "warnings": []})
+        self.devices["climate.b"]["target_temp_step"] = None
+        self.decision["temperature"] = 21.5
+        result = self.plan()
+        self.assertEqual(result["warnings"], [])
+        self.assertEqual([cmd["data"]["temperature"] for cmd in result["commands"]], [21.5, 21.5])
+
+    def test_bad_metadata_does_not_block_other_devices(self):
+        for key, value, warning in [
+            ("target_temp_step", 0, "invalid_step"),
+            ("target_temp_step", float("nan"), "invalid_step"),
+            ("min_temp", None, "invalid_limits"),
+            ("hvac_modes", None, "unsupported_mode"),
+            ("supported_features", None, "unsupported_target"),
+            ("supported_features", 2, "unsupported_target"),
+        ]:
+            with self.subTest(key=key, value=value):
+                self.devices["climate.a"] = {**self.device, key: value}
+                result = self.plan()
+                self.assertEqual(result["warnings"], [warning + ":climate.a"])
+                self.assertEqual([c["entity_id"] for c in result["commands"]], ["climate.b"])
