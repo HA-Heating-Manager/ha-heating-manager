@@ -2,10 +2,10 @@
 
 Die **Heizungszentrale** bündelt Thermostate, Fensterkontakte und Temperaturfühler je Raum in Home Assistant. Im deutschsprachigen Administrationspanel kannst du Wochenpläne erstellen, Abwesenheit und Urlaub berücksichtigen und prüfen, wann ein Raum seine Zieltemperatur erreicht.
 
-## Installation über HACS
+## Installation über den Marketplace oder HACS
 
 1. Erstelle vor einem Update ein Home-Assistant-Backup.
-2. Öffne in HACS das Menü für benutzerdefinierte Repositories. Füge `https://github.com/flopauw/ha-heating-manager` als **Integration** hinzu.
+2. Öffne ab Home Assistant 2026.11 **Einstellungen → Marketplace** oder bei älteren Installationen HACS. Nutze das Menü für benutzerdefinierte Repositories. Füge `https://github.com/flopauw/ha-heating-manager` als **Integration** hinzu.
 3. Lade **HA Heating Manager** herunter und starte Home Assistant neu.
 4. Wähle **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA Heating Manager**. Öffne als Administrator die **Heizungszentrale** in der Seitenleiste.
 
