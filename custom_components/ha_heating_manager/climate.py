@@ -36,6 +36,12 @@ class RoomClimate(RoomEntity,ClimateEntity):
             return HVACAction.OFF
         states=[self.hass.states.get(e) for e in (self.room or {}).get("thermostats",[])]
         return HVACAction.HEATING if any(s and s.attributes.get("hvac_action")=="heating" for s in states) else HVACAction.IDLE
+    @property
+    def extra_state_attributes(self):
+        d=self.decision
+        return {"heating_manager_room":self.room_id,"regulation_reason":d.get("reason"),
+                "control_active":self.manager.control.permitted(),
+                "regulation_fault":bool(d.get("warnings") or d.get("proposed_actuation",{}).get("warnings") or self.manager.control.status().get("error"))}
     async def change(self,kind,value=None):
         if not self.room or not self.manager.control.permitted():
             raise HomeAssistantError("Heizungssteuerung nicht aktiv")
@@ -46,6 +52,8 @@ class RoomClimate(RoomEntity,ClimateEntity):
         self.manager.control.request_tick()
         publish(self.hass,self.entry)
     async def async_set_temperature(self,**kwargs):
+        if self.decision.get("reason") in ("window","vacation"):
+            raise HomeAssistantError("Fensterpause oder Urlaub aktiv; Änderungen in der Heizungszentrale vornehmen")
         if ATTR_TEMPERATURE in kwargs:
             await self.change("next_phase",kwargs[ATTR_TEMPERATURE])
     async def async_set_hvac_mode(self,hvac_mode):
