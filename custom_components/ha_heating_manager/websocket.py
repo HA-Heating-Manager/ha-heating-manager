@@ -17,7 +17,7 @@ def manager_for(hass):
 def register_api(hass):
     if hass.data.get(f"{DOMAIN}_api_registered"):
         return
-    for handler in (get_config, save_config, get_preview, get_devices, set_hold, get_history, control_status, control_set):
+    for handler in (get_config, save_config, get_preview, get_devices, set_hold, get_history, control_status, control_set, analysis_export):
         websocket_api.async_register_command(hass, handler)
     hass.data[f"{DOMAIN}_api_registered"] = True
 
@@ -148,3 +148,19 @@ async def control_set(hass, connection, msg):
         connection.send_result(msg["id"],runtime.status())
     except Exception as exc:
         connection.send_error(msg["id"],"control_failed",str(exc))
+
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/analysis/export",
+    vol.Optional("days",default=7): vol.All(int,vol.Range(min=1,max=30)),
+    vol.Optional("include_presence",default=False): bool,
+    vol.Optional("extras",default=[]): [str],
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def analysis_export(hass,connection,msg):
+    try:
+        from .analysis_export import build_export
+        result=await build_export(hass,manager_for(hass),msg["days"],msg["include_presence"],msg["extras"])
+        connection.send_result(msg["id"],result)
+    except Exception as exc:
+        connection.send_error(msg["id"],"export_failed",str(exc))
