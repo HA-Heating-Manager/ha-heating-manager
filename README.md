@@ -1,26 +1,36 @@
 # HA Heating Manager
 
-Universal local heating management for Home Assistant. **Development preview 0.2.0 — no physical device control. Not yet runtime-verified or released.**
+Die **Heizungszentrale** bündelt Thermostate, Fensterkontakte und Temperaturfühler je Raum in Home Assistant. Im deutschsprachigen Administrationspanel kannst du Wochenpläne erstellen, Abwesenheit und Urlaub berücksichtigen und prüfen, wann ein Raum seine Zieltemperatur erreicht.
 
-## Implemented
-- Responsive German sidebar panel: overview, rooms, heating schedules, window rules, vacation, history.
-- Local validated room configuration, multiple thermostats and contacts, reference sensor and presence selection.
-- Read-only decisions: weekly schedules, absence schedules, window rules, manual holds, dated vacation, confirmed two-hour window override.
-- External temperature reading with internal average fallback and warnings.
-- Five-minute preview sampling and seven-day bounded in-memory history (cleared on restart).
-- Long-open window warning after 30 minutes; no push delivery yet.
-- Admin-only authenticated WebSocket API; no device commands.
+## Installation über HACS
 
-All per-instance configuration stays local. No personal data in this repository.
+1. Erstelle vor einem Update ein Home-Assistant-Backup.
+2. Öffne in HACS das Menü für benutzerdefinierte Repositories. Füge `https://github.com/flopauw/ha-heating-manager` als **Integration** hinzu.
+3. Lade **HA Heating Manager** herunter und starte Home Assistant neu.
+4. Wähle **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA Heating Manager**. Öffne als Administrator die **Heizungszentrale** in der Seitenleiste.
 
-## Development tests
-Run `python -m unittest discover -s tests -v`. CI also checks Python and JavaScript syntax. These checks are not Home Assistant runtime integration tests.
+Alternativ kopierst du den gesamten Ordner `custom_components/ha_heating_manager` nach `/config/custom_components/` und startest Home Assistant neu. Das mitgelieferte Icon benötigt Home Assistant ab 2026.3.
 
-## Remaining before live control
-- Verify installation and lifecycle in Home Assistant; exercise UI and API.
-- Add revision-aware edits, better schedule editing, persistent history and notification settings.
-- Verify stale sensor detection, explicit trigger/release rule semantics, device capabilities, external sensor calibration, frost protection and fail-safe behavior.
-- Add device adapters, virtual climate entities and integration tests. Keep actuation disabled by default.
-- Migrate existing schedules locally, compare previews and test window rules before switching off legacy automations.
+## Den ersten Raum einrichten
 
-MIT license.
+Lege einen Raum an, ordne seine Heizkörperthermostate zu und ergänze bei Bedarf einen externen Fühler und Fensterkontakte. Hinterlege die Heizzeiten. Prüfe im Testbetrieb die berechneten Sollwerte bei geöffnetem Fenster und beim nächsten Zeitwechsel.
+
+**Im aktiven Betrieb kann die Integration reale Thermostate steuern.** Die Aktivierung erfordert mindestens eine bisherige Heizungsautomation (`automation.*`) oder einen Zeitplanschalter (`switch.schedule_*`). Ausgewählte Regeln werden ausgeschaltet und laufende Automationsaktionen gestoppt. Wähle ausschließlich zugehörige Heizregeln. Ohne solche Regeln bleibt der Testbetrieb verfügbar. Prüfe nach einem Update den Betriebsmodus und die tatsächlichen Gerätezustände.
+
+## Einen Zeitraum auswerten
+
+Öffne **Analyse & Export**, wähle Zeitraum und Profil und entpacke die heruntergeladene ZIP-Datei.
+
+- **Für Menschen** enthält den offline lesbaren `Analysebericht.html` und Messwerte als CSV. Vergleiche zuerst die auswertbaren Stunden. Ein Raum mit zwei Stunden Messdauer ist nur eingeschränkt mit einem ganzen Tag vergleichbar.
+- **Für KI** enthält eine Analyseanleitung, die aktuelle Konfiguration, Datenqualität, Messwerte und das Ereignisprotokoll.
+- **Für Menschen und KI** kombiniert beide Ordner.
+
+Die Auswertung nutzt den Home-Assistant-Recorder. Fehlen Werte, prüfe die Aufbewahrungsdauer und ob der Raumthermostat aufgezeichnet wird. Der Bericht schreibt Messwerte bis zur nächsten Meldung fort. Heizzeiten erlauben keine Verbrauchsberechnung.
+
+Der Export überträgt keine Daten automatisch an einen KI-Dienst. Prüfe Dateien vor der Weitergabe. Auch pseudonymisierte Zeitpläne können Rückschlüsse auf Anwesenheit zulassen.
+
+## Entwicklung und Fehlerberichte
+
+`python3 -m unittest discover -s tests` prüft die Logik. Ein Test mit realen Geräten bleibt erforderlich. Bitte gib bei [Fehlerberichten](https://github.com/flopauw/ha-heating-manager/issues) die Versionen von Home Assistant und Heating Manager, den Betriebsmodus und Schritte zur Reproduktion an. Veröffentliche keine privaten Exporte.
+
+[MIT-Lizenz](LICENSE)

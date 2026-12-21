@@ -23,3 +23,21 @@ class AnalysisPackageTests(unittest.TestCase):
                 self.assertFalse(any(n.startswith(excluded) for n in z.namelist()))
     def test_csv_formula(self):
         self.assertIn("'=1+1",csv_text(["a"],[["=1+1"]]))
+
+    def test_comfort_intervals(self):
+        data = self.data()
+        attrs = {"heating_manager_room": "a", "temperature": 20}
+        data["sources"]["climate.room"] = {
+            "current": {"attributes": attrs},
+            "history": [
+                {"time": f"2026-01-01T{hour:02}:00:00+00:00", "state": state,
+                 "attributes": dict(attrs, current_temperature=temp)}
+                for hour, temp, state in [(0, 19, "heat"), (2, 21, "heat"),
+                                          (5, 25, "unavailable"), (20, 20.5, "heat")]
+            ],
+        }
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(make_package(data)))) as archive:
+            page = archive.read("Für Menschen/Analysebericht.html").decode()
+            self.assertIn("<td>9,0 h</td><td>2,0 h</td><td>3,0 h</td>", page)
+            self.assertIn("44,4 %", page)
+            self.assertNotIn("26.0</text>", page)
