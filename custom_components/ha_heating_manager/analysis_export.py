@@ -71,4 +71,17 @@ async def build_export(hass,manager,days,include_presence,extras):
         for entity in ids:
             result["sources"][entity]["history"]=[serialize_state(s,entity.startswith("person.")) for s in records.get(entity,[])]
         result["coverage"]={"requested_sources":len(ids),"recorded_sources":sum(bool(v["history"]) for v in result["sources"].values()),"state_records":count,"missing_history":[e for e,v in result["sources"].items() if not v["history"]]}
+    journal=getattr(manager,"journal",None)
+    result["journal"]=[]
+    if journal:
+        snap=journal.snapshot()
+        result["journal_started"]=snap["started"]
+        for item in snap["records"]:
+            if not start.isoformat()<=item["time"]<=now.isoformat():
+                continue
+            if not include_presence and item["kind"] in ("configuration_saved","integration_setup"):
+                for room in item["data"].get("rooms",[]):
+                    room["persons"]=[]
+            result["journal"].append(item)
+    result["limitations"].append("Journal is limited to 30 days and 20,000 entries; service completion is not physical device confirmation. Recent records may be lost on abrupt shutdown.")
     return result
