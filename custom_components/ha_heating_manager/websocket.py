@@ -154,6 +154,7 @@ async def control_set(hass, connection, msg):
     vol.Optional("days",default=7): vol.All(int,vol.Range(min=1,max=30)),
     vol.Optional("include_presence",default=False): bool,
     vol.Optional("extras",default=[]): [str],
+    vol.Optional("profile",default="full"): vol.In(["full","human","ai"]),
 })
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -161,6 +162,8 @@ async def analysis_export(hass,connection,msg):
     try:
         from .analysis_export import build_export
         result=await build_export(hass,manager_for(hass),msg["days"],msg["include_presence"],msg["extras"])
-        connection.send_result(msg["id"],result)
+        from .analysis_package import make_package
+        archive=await hass.async_add_executor_job(make_package,result,msg["profile"])
+        connection.send_result(msg["id"],{"zip_base64":archive,"coverage":result.get("coverage",{})})
     except Exception as exc:
         connection.send_error(msg["id"],"export_failed",str(exc))
