@@ -8,6 +8,7 @@ async def async_setup_entry(hass, entry):
     from homeassistant.helpers.storage import Store
     from .manager import HeatingManager
     from .runtime import Runtime
+    from .room_entities import publish
     from .websocket import register_api, sample_preview
     from datetime import timedelta
     from homeassistant.helpers.event import async_track_time_interval
@@ -22,7 +23,7 @@ async def async_setup_entry(hass, entry):
     entry.runtime_data.control = runtime
     await runtime.setup()
     register_api(hass)
-    url = "/ha_heating_manager_static/alpha-7/panel.js"
+    url = "/ha_heating_manager_static/alpha-8/panel.js"
     if not hass.data.get(f"{DOMAIN}_static_registered"):
         await hass.http.async_register_static_paths([
             StaticPathConfig(url, str(Path(__file__).parent / "frontend" / "panel.js"), False)
@@ -30,7 +31,7 @@ async def async_setup_entry(hass, entry):
         hass.data[f"{DOMAIN}_static_registered"] = True
     await panel_custom.async_register_panel(
         hass, frontend_url_path="heating-manager",
-        webcomponent_name="heating-manager-panel-alpha7", module_url=url,
+        webcomponent_name="heating-manager-panel-alpha8", module_url=url,
         sidebar_title="Heizungszentrale", sidebar_icon="mdi:radiator",
         require_admin=True, embed_iframe=False,
     )
@@ -47,6 +48,13 @@ async def async_setup_entry(hass, entry):
         if entity in runtime.legacy or (entity and not entity.startswith("climate.") and entity in runtime.manager.referenced_entities()):
             runtime.request_tick()
     entry.async_on_unload(hass.bus.async_listen(EVENT_STATE_CHANGED, changed))
+    entry.runtime_data.publish_entities=lambda:publish(hass,entry)
+    await hass.config_entries.async_forward_entry_setups(entry,["climate","sensor","binary_sensor"])
+    publish(hass,entry)
+    @callback
+    def refresh_entities(_now):
+        publish(hass,entry)
+    entry.async_on_unload(async_track_time_interval(hass,refresh_entities,timedelta(seconds=5)))
     sample(None)
     if hass.is_running:
         hass.async_create_task(runtime.startup())
@@ -58,6 +66,8 @@ async def async_setup_entry(hass, entry):
 
 async def async_unload_entry(hass, entry):
     from homeassistant.components import frontend
+    if not await hass.config_entries.async_unload_platforms(entry,["climate","sensor","binary_sensor"]):
+        return False
     await entry.runtime_data.control.close()
     frontend.async_remove_panel(hass, "heating-manager")
     entry.runtime_data = None
