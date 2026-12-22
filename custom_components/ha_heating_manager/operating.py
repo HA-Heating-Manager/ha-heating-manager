@@ -25,9 +25,12 @@ def room_temperature(room, states):
     if sensor:
         s = states.get(sensor, {})
         value = celsius(s.get("state"), s.get("unit"))
-        if value is not None:
+        if not 0 <= s.get("age", 0) <= 1800:
+            warnings.append("external_sensor_stale")
+        elif value is not None:
             return value, "external", warnings
-        warnings.append("external_sensor_unavailable")
+        else:
+            warnings.append("external_sensor_unavailable")
     values = []
     for entity in room["thermostats"]:
         s = states.get(entity, {})

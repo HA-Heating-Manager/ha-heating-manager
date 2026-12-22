@@ -19,12 +19,17 @@ class HeatingRoomCard extends HTMLElement {
     card.append(el("div",fmt(a.current_temperature),"temp"));
     const pause=a.regulation_reason==="window";
     card.append(el("div",pause?"Fensterpause":a.hvac_action==="heating"?"Heizt":a.hvac_action==="off"?"Aus":"Bereitschaft",pause?"muted":a.hvac_action==="heating"?"heat":"muted"));
+    if(a.device_targets?.length && !pause){
+      const values=a.device_targets.map(fmt).join(" · ");
+      const idle=a.hvac_action==="idle"?" · Kein Thermostat meldet Heizbetrieb":"";
+      card.append(el("div","Gerätesoll (Plan) "+values+idle,"muted"));
+    }
     const controls=el("div","","controls");card.append(controls);
     const btn=(label,fn,disabled=false)=>{const b=el("button",label);b.disabled=disabled||this.busy;b.onclick=async()=>{if(this.busy)return;this.busy=true;this.render();try{await fn();this.error="";}catch(e){this.error=e.message||String(e);}finally{this.busy=false;this.render();}};return b;};
     const temp=a.temperature,step=a.target_temp_step||0.5;
     const service=(name,data)=>this._hass.callService("climate",name,{entity_id:this.config.entity,...data});
     const locked=pause||a.regulation_reason==="vacation"||!a.control_active;
-    controls.append(btn("−",()=>service("set_temperature",{temperature:Math.max(a.min_temp||5,temp-step)}),locked||typeof temp!=="number"),el("span","Soll "+fmt(temp)),btn("+",()=>service("set_temperature",{temperature:Math.min(a.max_temp||30,temp+step)}),locked||typeof temp!=="number"));
+    controls.append(btn("−",()=>service("set_temperature",{temperature:Math.max(a.min_temp||5,temp-step)}),locked||typeof temp!=="number"),el("span","Raumsoll "+fmt(temp)),btn("+",()=>service("set_temperature",{temperature:Math.min(a.max_temp||30,temp+step)}),locked||typeof temp!=="number"));
     card.append(btn(s.state==="auto"?"Automatik aktiv":"Zur Automatik",()=>service("set_hvac_mode",{hvac_mode:"auto"}),s.state==="auto"||!a.control_active));
     if(this.error)card.append(el("div",this.error,"muted"));
   }

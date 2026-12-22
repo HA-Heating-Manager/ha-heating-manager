@@ -19,7 +19,18 @@ class Runtime:
         self.resume_pending=False
         self.startup_deadline=None
         self.recovery_error=None
-        self.controller=Controller(lambda:sample(hass,manager),self.send,self.permitted)
+        from .regulation import Regulation
+        self.regulation = Regulation()
+        self.in_control_tick = False
+
+        def control_sample():
+            self.in_control_tick = True
+            try:
+                return sample(hass, manager)
+            finally:
+                self.in_control_tick = False
+
+        self.controller=Controller(control_sample,self.send,self.permitted)
 
     def request_tick(self):
         if self.closed or not self.ready or not self.active:
@@ -58,6 +69,10 @@ class Runtime:
         except Exception as exc:
             if journal:journal.record("command_failed",{"command":cmd,"error_type":type(exc).__name__})
             raise
+        entity = cmd["entity_id"]
+        track = self.regulation.tracking.get(entity)
+        if track:
+            self.regulation.sent[entity] = track[0], self.hass.loop.time()
         if journal:journal.record("command_service_completed",{"command":cmd})
 
     async def setup(self):
@@ -148,6 +163,8 @@ class Runtime:
         self.active=False
         self.resume_pending=False
         await self.controller.stop()
+        self.regulation.tracking.clear()
+        self.regulation.sent.clear()
         await self.store.async_save({"active":False,"legacy":self.legacy})
         errors=[]
         for e,state in self.legacy.items():

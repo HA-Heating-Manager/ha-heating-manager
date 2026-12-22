@@ -36,10 +36,6 @@ class RoomSensor(RoomEntity,SensorEntity):
         target=d.get("temperature")
         values={}
         if target is not None and d.get("temperature_source")=="external" and d.get("reason")!="window":
-            from .regulation import compensated_target
-            for e in (self.room or {}).get("thermostats",[]):
-                s=self.hass.states.get(e)
-                if s and d.get("actual_temperature") is not None:
-                    v=compensated_target(target,d["actual_temperature"],s.attributes.get("current_temperature"),s.attributes.get("min_temp"),s.attributes.get("max_temp"))
-                    values[e]=round(v-target,2)
+            for entity, info in d.get("proposed_actuation", {}).get("devices", {}).items():
+                values[entity] = round(info["target"] - target, 2)
         return {"per_thermostat":values}

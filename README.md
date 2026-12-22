@@ -5,7 +5,7 @@ Die **Heizungszentrale** bündelt Thermostate, Fensterkontakte und Temperaturfü
 ## Installation über den Marketplace oder HACS
 
 1. Erstelle vor einem Update ein Home-Assistant-Backup.
-2. Öffne ab Home Assistant 2026.11 **Einstellungen → Marketplace** oder bei älteren Installationen HACS. Nutze das Menü für benutzerdefinierte Repositories. Füge `https://github.com/HA-Heating-Manager/ha-heating-manager` als **Integration** hinzu.
+2. Öffne ab Home Assistant 2026.11 **Einstellungen → Marketplace** oder bei älteren Installationen HACS. Nutze das Menü für benutzerdefinierte Repositories. Füge `https://github.com/flopauw/ha-heating-manager` als **Integration** hinzu.
 3. Lade **HA Heating Manager** herunter und starte Home Assistant neu.
 4. Wähle **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA Heating Manager**. Öffne als Administrator die **Heizungszentrale** in der Seitenleiste.
 
@@ -21,6 +21,18 @@ Lege einen Raum an, ordne seine Heizkörperthermostate zu und ergänze bei Bedar
 
 Optional kannst du bisherige Heizregeln als kommagetrennte IDs angeben (z. B. `automation.heizung_bad, switch.schedule_buero`). Nur diese Regeln werden ausgeschaltet und laufende Automationsaktionen gestoppt. **Steuerung beenden** stellt deren vorherigen Ein/Aus-Zustand wieder her. Ohne Altregeln bleiben die zuletzt gesetzten Thermostatwerte bestehen. Prüfe nach einem Update den Betriebsmodus und die tatsächlichen Gerätezustände.
 
+### Wochenpläne kopieren
+
+Unter **Räume** kannst du beim Einrichten beide Wochenpläne eines anderen Raums kopieren. Unter **Heizzeiten** kopierst du nur die ausgewählte Variante (Normal oder Abwesend). Vorhandene Pläne werden nach Bestätigung ersetzt. Geräte, Personen und Grundtemperatur bleiben erhalten. Prüfe den Entwurf und wähle **Änderungen speichern**.
+
+### Wenn der Raum trotz Bereitschaft zu kühl bleibt
+
+Vergleiche den Raumfühler mit der lokalen Messung, dem gemeldeten Gerätesoll und dem geplanten Sollwert. Bereitschaft bedeutet, dass kein Thermostat Heizbetrieb meldet. Daraus lässt sich die Wärmeversorgung nicht sicher ableiten.
+
+Bei einem externen Raumfühler und mindestens 3 K wärmerer lokaler Messung steigt die positive Korrekturgrenze im Normalbetrieb nach jeweils zehn Minuten mit mindestens 0,5 K Raumdefizit um 0,5 K von 3 auf höchstens 5 K. Die Korrektur überschreitet vor der Geräterundung nie die gemessene Differenz. Unter 0,5 K Defizit bleibt höchstens eine zusätzliche Stufe, ab 0,2 K oder weniger entfällt sie. Für weitere Erhöhungen in derselben Phase gilt ein Mindestabstand von fünf Minuten. Absenkungen, Fensterpause und Frostschutz haben Vorrang. Urlaub erhält keine zusätzliche Stufe.
+
+Nach über 30 Minuten ohne Meldung des Raumfühlers nutzt der Manager die lokale Messung, sofern verfügbar. Bei einer über eine Stunde alten Thermostatmeldung entfällt die Kompensation. Die Zeit bezieht sich auf Meldungen an Home Assistant. Verwende den Raumfühler nicht gleichzeitig als direkten externen Eingang des Thermostats und zur Softwarekompensation.
+
 ## Einen Zeitraum auswerten
 
 Öffne **Analyse & Export**, wähle Zeitraum und Profil und entpacke die heruntergeladene ZIP-Datei.
@@ -35,6 +47,6 @@ Der Export überträgt keine Daten automatisch an einen KI-Dienst. Prüfe Dateie
 
 ## Entwicklung und Fehlerberichte
 
-`python3 -m unittest discover -s tests` prüft die Logik. Ein Test mit realen Geräten bleibt erforderlich. Bitte gib bei [Fehlerberichten](https://github.com/HA-Heating-Manager/ha-heating-manager/issues) die Versionen von Home Assistant und Heating Manager, den Betriebsmodus und Schritte zur Reproduktion an. Veröffentliche keine privaten Exporte.
+`python3 -m unittest discover -s tests` prüft die Logik. Ein Test mit realen Geräten bleibt erforderlich. Bitte gib bei [Fehlerberichten](https://github.com/flopauw/ha-heating-manager/issues) die Versionen von Home Assistant und Heating Manager, den Betriebsmodus und Schritte zur Reproduktion an. Veröffentliche keine privaten Exporte.
 
 [MIT-Lizenz](LICENSE)

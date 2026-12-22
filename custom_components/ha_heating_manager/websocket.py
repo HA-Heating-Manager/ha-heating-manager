@@ -108,6 +108,11 @@ async def get_history(hass, connection, msg):
 
 def sample_preview(hass, manager):
     states, readings = {}, {}
+    now = dt_util.now()
+    control = getattr(manager, "control", None)
+    regulation = getattr(control, "regulation", None)
+    advance = getattr(control, "in_control_tick", False)
+    clock = hass.loop.time() if regulation else 0
     for entity in manager.referenced_entities():
         state = hass.states.get(entity)
         if state is not None:
@@ -115,7 +120,8 @@ def sample_preview(hass, manager):
             readings[entity] = {"state": state.state, "last_changed": state.last_changed,
                                 "current_temperature": state.attributes.get("current_temperature"),
                                 "unit": state.attributes.get("unit_of_measurement") if state.domain == "sensor" else hass.config.units.temperature_unit}
-    now = dt_util.now()
+            reported = getattr(state, "last_reported", None) or state.last_updated
+            readings[entity]["age"] = now.timestamp() - reported.timestamp()
     results = manager.evaluate(states, now, readings)
     config = manager.configuration()
     devices = {}
@@ -124,8 +130,11 @@ def sample_preview(hass, manager):
             state = hass.states.get(entity)
             if state is not None:
                 devices[entity] = {**state.attributes, "state": state.state,
+                                   "age": readings[entity]["age"],
                                    "unit": hass.config.units.temperature_unit}
-        results[room["id"]]["proposed_actuation"] = plan_room(room, results[room["id"]], devices)
+        results[room["id"]]["proposed_actuation"] = plan_room(
+            room, results[room["id"]], devices, regulation=regulation, now=clock, advance=advance
+        )
     return {"preview_only": not getattr(getattr(manager,"control",None),"active",False), "rooms": results,
             "alerts": open_window_alerts(config, readings, now)}
 

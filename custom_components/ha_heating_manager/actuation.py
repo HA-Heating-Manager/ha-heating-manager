@@ -5,7 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 def numeric(value):
     return isinstance(value,(int,float)) and not isinstance(value,bool) and isfinite(value)
 
-def plan_room(room, decision, devices, frost=7):
+def plan_room(room, decision, devices, frost=7, *, regulation=None, now=0, advance=False):
     """Return proposed service calls and warnings; refuse ambiguous capabilities.
 
     External readings can provide bounded setpoint compensation.
@@ -16,6 +16,14 @@ def plan_room(room, decision, devices, frost=7):
     target=decision.get("temperature")
     warnings=[]
     commands=[]
+    details = {}
+    if advance and regulation:
+        for entity in room["thermostats"]:
+            if (not numeric(actual) or actual <= frost or mode != "heat"
+                    or decision.get("temperature_source") != "external"
+                    or decision.get("reason") in ("vacation", "window", "confirmed_override")):
+                regulation.tracking.pop(entity, None)
+                regulation.sent.pop(entity, None)
     if not numeric(actual):
         return {"commands":[],"warnings":["room_temperature_unavailable"]}
     if mode not in ("heat","off"):
@@ -53,9 +61,24 @@ def plan_room(room, decision, devices, frost=7):
             warnings.append("unsupported_capabilities:"+entity)
             continue
         device_target=target
-        if decision.get('temperature_source')=='external' and decision.get('reason')!='window' and actual>frost:
+        internal = state.get("current_temperature")
+        phase = (room.get("id"), room.get("sensor"), decision.get("reason"), target, decision.get("away"))
+        ceiling = 3
+        external = (decision.get("temperature_source") == "external"
+                    and decision.get("reason") != "window" and actual > frost)
+        adaptive = False
+        if external:
             from .regulation import compensated_target
-            device_target=compensated_target(target,actual,state.get('current_temperature'),low,high)
+            if not numeric(internal) or not 0 <= state.get("age", 0) <= 3600:
+                warnings.append("internal_sensor_stale:" + entity)
+                if advance and regulation:
+                    regulation.tracking.pop(entity, None)
+                    regulation.sent.pop(entity, None)
+            else:
+                adaptive = regulation is not None and decision.get("reason") in ("schedule", "manual", "fallback")
+                if adaptive:
+                    ceiling = regulation.limit(entity, phase, target-actual, internal-actual, now, advance)
+                device_target = compensated_target(target, actual, internal, low, high, ceiling)
         if not low<=device_target<=high:
             warnings.append("target_out_of_range:"+entity)
             continue
@@ -69,6 +92,15 @@ def plan_room(room, decision, devices, frost=7):
         if not low<=rounded<=high:
             warnings.append("target_out_of_range:"+entity)
             continue
+        details[entity] = {"target": rounded, "actual": internal, "reported": state.get("temperature"),
+                           "action": state.get("hvac_action"), "limit": ceiling, "waiting": False}
+        if (adaptive and state["state"] == "heat" and numeric(state.get("temperature"))
+                and rounded > state["temperature"] and regulation.waiting(entity, phase, now)):
+            details[entity]["waiting"] = True
+            continue
         if state["state"]!="heat" or not numeric(state.get("temperature")) or abs(state["temperature"]-rounded)>0.001:
             commands.append({"service":"set_temperature","entity_id":entity,"data":{"temperature":rounded,"hvac_mode":"heat"}})
-    return {"commands":commands,"warnings":warnings}
+    result = {"commands": commands, "warnings": warnings}
+    if regulation is not None:
+        result["devices"] = details
+    return result

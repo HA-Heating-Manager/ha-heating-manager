@@ -1,3 +1,11 @@
+## 0.3.5 – Raumtemperatur und Wochenpläne
+
+- Begrenzte Nachregelung bei anhaltender Abweichung zwischen Raum und Heizkörper. Veraltete externe Messwerte lösen einen Wechsel auf die interne Messung aus.
+- Die Übersicht trennt Raumsoll, gemeldetes und geplantes Gerätesoll und erläutert Bereitschaft.
+- Wochenpläne lassen sich beim Einrichten vollständig oder unter Heizzeiten einzeln kopieren.
+
+Nach manueller Installation Home Assistant neu starten und Raum- sowie Gerätesoll kontrollieren.
+
 ## 0.3.4 – Thermostate ohne Schrittweite
 
 Bei fehlender Schrittweite übernimmt die Geräteintegration die Genauigkeit. Ungültige Angaben blockieren nur das betroffene Gerät. Das Panel erklärt Einschränkungen auf Deutsch. Raumthermostate verwenden die neue Temperatur-API.

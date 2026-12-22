@@ -46,6 +46,7 @@ class RoomClimate(RoomEntity,ClimateEntity):
     def extra_state_attributes(self):
         d=self.decision
         return {"heating_manager_room":self.room_id,"regulation_reason":d.get("reason"),
+                "device_targets": [v["target"] for v in d.get("proposed_actuation", {}).get("devices", {}).values()],
                 "control_active":self.manager.control.permitted(),
                 "regulation_fault":bool(d.get("warnings") or d.get("proposed_actuation",{}).get("warnings") or self.manager.control.status().get("error"))}
     async def change(self,kind,value=None):
